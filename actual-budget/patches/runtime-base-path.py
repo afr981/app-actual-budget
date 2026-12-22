@@ -41,11 +41,15 @@ class PatchError(Exception):
 
 
 def substitute(
-    text: str, pattern: str, replacement: str, *, expected: int, where: str
+    text: str, pattern: str, replacement: str, *, expected: int | tuple[int, ...], where: str
 ) -> str:
-    """Apply a regular expression, insisting on the number of matches."""
+    """Apply a regular expression, insisting on the number of matches.
+
+    A tuple allows a substitution to span upstream versions that gained an
+    extra occurrence; any other count still fails the build loudly."""
     found = len(re.findall(pattern, text))
-    if found != expected:
+    allowed = expected if isinstance(expected, tuple) else (expected,)
+    if found not in allowed:
         raise PatchError(
             f"{where}: expected {expected} match(es) of {pattern!r}, found {found}"
         )
@@ -331,12 +335,13 @@ def patch_database_worker(path: Path) -> None:
         where=path.name,
     )
 
-    # Where sql.js goes looking for its WebAssembly build.
+    #  Where sql.js goes looking for its WebAssembly build. 26.10/26.11 have
+    # one loader; 26.12 adds a second one (initSqlite3), both need the base.
     text = substitute(
         text,
         r"\{baseURL=`/`,wasmBinary=",
         "{baseURL=(self.__actualPublicUrl||``)+`/`,wasmBinary=",
-        expected=1,
+        expected=(1,2),
         where=path.name,
     )
 
