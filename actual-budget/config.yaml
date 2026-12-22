@@ -1,6 +1,6 @@
 ---
 name: Actual Budget
-version: dev
+version: 0.3.0
 slug: actual-budget
 description: Local-first personal finance and envelope budgeting
 url: https://github.com/hassio-addons/app-actual-budget
